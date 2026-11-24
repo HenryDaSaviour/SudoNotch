@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import ServiceManagement
 
@@ -49,6 +50,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil); return
         }
 
+        buildMainMenu()
+        AppSettings.shared.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.applyActivationPolicy() }
+        }.store(in: &policyBag)
         LockScreenSupport.shared.start()
         corners = ScreenCornerController()
         notch = NotchWindowController(model: model)
@@ -89,6 +94,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: Settings window
+
+    private var policyBag = Set<AnyCancellable>()
+
+    /// Dock icon + Force Quit entry on (default) or off.
+    private func applyActivationPolicy() {
+        let want: NSApplication.ActivationPolicy = AppSettings.shared.showInDock ? .regular : .accessory
+        if NSApp.activationPolicy() != want { NSApp.setActivationPolicy(want) }
+    }
+
+    /// A small menu bar so a regular app has Settings and Quit (Cmd-,  Cmd-Q).
+    private func buildMainMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem(); main.addItem(appItem)
+        let menu = NSMenu()
+        let name = ProcessInfo.processInfo.processName
+        menu.addItem(withTitle: "Settings…", action: #selector(openSettingsFromMenu), keyEquivalent: ",").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit \(name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = menu
+        NSApp.mainMenu = main
+    }
+
+    @objc private func openSettingsFromMenu() { showSettings() }
 
     func showSettings() {
         if settingsWindow == nil {

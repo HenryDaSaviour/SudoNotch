@@ -96,6 +96,8 @@ final class AppSettings: ObservableObject {
 
     // Notch
     @Pref("notchEnabled", true) var notchEnabled: Bool
+    /// A regular app shows in the Dock, Cmd-Tab and the Force Quit window (agent apps are left out of all three).
+    @Pref("showInDock", true) var showInDock: Bool
     @Pref("notchWidth", 190.0) var notchWidth: Double
     @Pref("notchHeight", 32.0) var notchHeight: Double
     @Pref("matchMenuBar", true) var matchMenuBar: Bool

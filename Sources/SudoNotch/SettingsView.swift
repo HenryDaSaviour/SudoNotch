@@ -255,6 +255,11 @@ struct GeneralPage: View {
             Button("Open Login Items settings…") { SMAppService.openSystemSettingsLoginItems() }
                 .buttonStyle(.bordered)
         }
+        Card("Dock") {
+            ToggleRow(title: "Show in the Dock and Force Quit",
+                      subtitle: "Lets you force-quit SudoNotch from the Force Quit window if it ever freezes. Turn off to hide the Dock icon.",
+                      last: true, isOn: $settings.showInDock)
+        }
         Card("Appearance") {
             Row(title: "Accent colour", subtitle: "Used for animations, toggles and the equalizer", last: true) {
                 ColorPicker("", selection: settings.accentBinding, supportsOpacity: false).labelsHidden()

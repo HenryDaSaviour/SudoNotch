@@ -12,6 +12,8 @@ final class NotchWindowController {
     static let windowSize = CGSize(width: 720, height: 340)
     static let hideCurve = Animation.timingCurve(0.5, 0, 0.75, 0, duration: 0.34)      // eases in: gathers speed as it tucks away
     static let revealSpring = Animation.spring(response: 0.5, dampingFraction: 0.82)
+    static let cornerOpen = Animation.spring(response: 0.5, dampingFraction: 0.86)
+    static let cornerClose = Animation.timingCurve(0.45, 0, 0.55, 1, duration: 0.42)
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.9)   // settles quickly with just a hint of overshoot
 
     let model: NotchModel
@@ -163,6 +165,7 @@ final class NotchWindowController {
         let corner = !settings.notchEnabled
         if model.cornerMode != corner {
             model.cornerMode = corner
+            model.cornerShown = false
             if model.isExpanded { setExpanded(false) }
             model.isPinned = false
             reposition()   // the panel sits at the top centre normally, and flush with the top-right corner when the notch is off
@@ -302,13 +305,14 @@ final class NotchWindowController {
             model.isEditing = false
             panel.resignKey()
         }
-        if model.cornerMode, on { setHidden(false) }   // reveal the panel before it grows out of the corner
-        withAnimation(Self.spring) { model.isExpanded = on }
+        if model.cornerMode, on { setHidden(false); model.cornerShown = true }   // reveal the panel before the menu comes out of the corner
+        withAnimation(model.cornerMode ? (on ? Self.cornerOpen : Self.cornerClose) : Self.spring) { model.isExpanded = on }
         panel.ignoresMouseEvents = !on
         if model.cornerMode, !on {
-            // Once it has shrunk back, make the idle pill invisible again.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            // Once it has warped back into the corner, drop the content and make the panel invisible again.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
                 guard let self, model.cornerMode, !model.isExpanded else { return }
+                model.cornerShown = false
                 setHidden(true)
             }
         }

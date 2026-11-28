@@ -96,8 +96,11 @@ final class AppSettings: ObservableObject {
 
     // Notch
     @Pref("notchEnabled", true) var notchEnabled: Bool
-    /// A regular app shows in the Dock, Cmd-Tab and the Force Quit window (agent apps are left out of all three).
-    @Pref("showInDock", true) var showInDock: Bool
+    /// macOS only lists an app in the Force Quit window if it also has a Dock icon (agent apps are left out of both), so this is opt-in.
+    @Pref("showInDock", false) var showInDock: Bool
+    /// How the menu opens from the top-right corner when the notch is off: "genie" (warps out of the corner) or "slide".
+    @Pref("cornerStyle", "genie") var cornerStyleRaw: String
+    var cornerStyle: CornerStyle { CornerStyle(rawValue: cornerStyleRaw) ?? .genie }
     @Pref("notchWidth", 190.0) var notchWidth: Double
     @Pref("notchHeight", 32.0) var notchHeight: Double
     @Pref("matchMenuBar", true) var matchMenuBar: Bool
@@ -214,3 +217,5 @@ extension NSColor {
                       Int(round(c.greenComponent * 255)), Int(round(c.blueComponent * 255)))
     }
 }
+
+enum CornerStyle: String { case genie, slide }

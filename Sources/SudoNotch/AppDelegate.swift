@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         buildMainMenu()
+        Watchdog.start()
         AppSettings.shared.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { self?.applyActivationPolicy() }
         }.store(in: &policyBag)
@@ -220,6 +221,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                        let data = rep.representation(using: .png, properties: [:]) { try? data.write(to: dir.appendingPathComponent("seq-\(ms).png")) }
                 }
             }
+        case "freeze":   // freeze/<seconds>: blocks the main thread on purpose, to test the watchdog
+            if parts.count > 1, let secs = Double(parts[1]) { Watchdog.limit = 6; Thread.sleep(forTimeInterval: secs) }
         case "dump": dumpState()
         case "snap": snapshot()
         case "settingsPage":

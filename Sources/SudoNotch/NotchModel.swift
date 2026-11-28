@@ -44,6 +44,8 @@ final class NotchModel: ObservableObject {
     @Published var isHidden = false
     /// The notch itself is switched off (only the rounded corners are shown): the menu opens from the top-right corner instead.
     @Published var cornerMode = false
+    /// Corner mode: the menu's content stays in the view tree while it opens and while it warps back into the corner.
+    @Published var cornerShown = false
     @Published var tab: NotchTab = .music
     @Published var transient: Transient?
     @Published var baseSize = CGSize(width: 190, height: 32)

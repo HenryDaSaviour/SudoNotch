@@ -39,11 +39,88 @@ struct NotchShape: Shape {
     }
 }
 
+/// Opens and closes the corner menu. progress 0 = closed, 1 = open (the spring may overshoot a little).
+/// - genie: tips the panel back in perspective and squeezes it into the top-right corner, like the minimise animation
+/// - slide: moves it in from beyond the right edge of the screen
+struct CornerReveal: ViewModifier, Animatable {
+    var progress: CGFloat
+    var style: CornerStyle
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let p = max(0, progress)
+        return content
+            .opacity(style == .genie ? min(1, p * 5) : 1)   // the last sliver fades so nothing is left sitting in the corner
+            .modifier(CornerWarp(progress: p, style: style))
+    }
+}
+
+struct CornerWarp: GeometryEffect {
+    var progress: CGFloat
+    var style: CornerStyle
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let p = progress
+        switch style {
+        case .slide:
+            return ProjectionTransform(CGAffineTransform(translationX: (1 - min(1, p)) * (size.width + 30), y: 0))
+        case .genie:
+            let sx = 0.03 + 0.97 * (1 - pow(1 - min(1, p), 2.2))   // width comes out first
+            let sy = 0.03 + 0.97 * pow(min(1, p), 1.6)              // height follows
+            let overshoot = max(0, p - 1)
+            let scaleX = sx + overshoot * 0.3, scaleY = sy + overshoot * 0.3
+            let toCorner = CATransform3DMakeTranslation(-size.width, 0, 0)       // pivot on the top-right corner
+            let squeeze = CATransform3DMakeScale(scaleX, scaleY, 1)
+            let tilt = CATransform3DMakeRotation(-(1 - min(1, p)) * 0.9, 1, 0, 0)   // lets the bottom edge recede, so it narrows towards the corner
+            var persp = CATransform3DIdentity
+            persp.m34 = -1 / 600
+            let back = CATransform3DMakeTranslation(size.width, 0, 0)
+            var pull = CATransform3DIdentity
+            pull.m21 = pow(1 - min(1, p), 1.3) * 0.9                              // drags the lower part towards the corner, like the genie's tail
+            let t = CATransform3DConcat(CATransform3DConcat(CATransform3DConcat(CATransform3DConcat(CATransform3DConcat(toCorner, squeeze), pull), tilt), persp), back)
+            return ProjectionTransform(t)
+        }
+    }
+}
+
 struct NotchRootView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var settings = AppSettings.shared
 
     var body: some View {
+        if model.cornerMode { cornerBody } else { notchBody }
+    }
+
+    /// Notch switched off: the menu is a panel anchored in the top-right corner. It is always laid out at full size and the
+    /// reveal effect warps it out of (and back into) the corner, or slides it in from the side, depending on the setting.
+    private var cornerBody: some View {
+        let size = model.expandedSize
+        let shape = NotchShape(topRadius: 14, bottomRadius: 28, flushRight: true)
+        return ZStack(alignment: .top) {
+            shape.fill(Color.black)
+            if model.cornerShown {
+                ExpandedView(model: model)
+                    .padding(.horizontal, 14)
+                    .frame(width: size.width, height: size.height, alignment: .top)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(shape)
+        .animation(NotchWindowController.spring, value: model.layoutKey)   // switching tabs resizes it
+        .modifier(CornerReveal(progress: model.isExpanded ? 1 : 0, style: settings.cornerStyle))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .environment(\.colorScheme, .dark)
+        .tint(Color(nsColor: settings.accentColor))
+    }
+
+    @ViewBuilder private var notchBody: some View {
         let size = model.currentSize
         let tr: CGFloat = model.isExpanded ? 14 : 8
         let shape = NotchShape(topRadius: tr, bottomRadius: model.isExpanded ? 28 : 13, flushRight: model.cornerMode)

@@ -255,9 +255,14 @@ struct GeneralPage: View {
             Button("Open Login Items settings…") { SMAppService.openSystemSettingsLoginItems() }
                 .buttonStyle(.bordered)
         }
+        Card("Corner menu") {
+            Row(title: "Opening animation", subtitle: "How the menu comes out of the top-right corner when the notch is off", last: true) {
+                PillMenu(selection: $settings.cornerStyleRaw, options: [("Genie", "genie"), ("Slide in", "slide")])
+            }
+        }
         Card("Dock") {
             ToggleRow(title: "Show in the Dock and Force Quit",
-                      subtitle: "Lets you force-quit SudoNotch from the Force Quit window if it ever freezes. Turn off to hide the Dock icon.",
+                      subtitle: "macOS only lists an app in the Force Quit window if it also has a Dock icon. SudoNotch restarts itself if it freezes, so this is off by default.",
                       last: true, isOn: $settings.showInDock)
         }
         Card("Appearance") {

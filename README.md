@@ -34,6 +34,7 @@ Without `SIGN_ID` the app is ad-hoc signed, and macOS will ask you to use "Open 
 
 ## Releases
 
+- **v1.1.4**: with the notch off, the corner menu now warps out of the corner like the macOS minimise (genie) animation, or slides in from the side (Settings → General → Corner menu). The app restarts itself if it freezes and saves a hang report, and the Dock icon is off by default again.
 - **v1.1.3**: SudoNotch now shows in the Dock and the Force Quit window (Cmd-Option-Esc), so you can force-quit it if it ever freezes. Settings → General → Dock turns this off.
 - **v1.1.2**: with the notch off, the menu now grows out of the top-right screen corner itself (square against the corner, rounded on the inside) instead of appearing as a notch.
 - **v1.1.1**: with the notch switched off, hover the top-right screen corner to open the notch menu (and Settings).

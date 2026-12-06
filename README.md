@@ -34,7 +34,7 @@ Without `SIGN_ID` the app is ad-hoc signed, and macOS will ask you to use "Open 
 
 ## Releases
 
-Version numbers are **1.U.F**: **U** is the update number (a new batch of features), **F** is the number of fixes since that update (0 until one is needed).
+Version numbers are **1.U.F**: **U** is the update number (a new batch of features), **F** is the number of fixes since that update (0 until one is needed). The update number keeps counting past 9 (1.9.0, then 1.10.0, 1.11.0, …).
 
 - **v1.5.0** (update 5): removed the hot-corner animations. The rounded screen corners now hide the cursor underneath them like a real rounded display (Settings → Screen Corners → Cursor), except the top-right menu corner when the notch is off.
 - **v1.4.0** (update 4): with the notch off, the corner menu warps out of the corner like the macOS minimise (genie) animation, or slides in from the side (Settings → General → Corner menu). The app restarts itself if it freezes and saves a hang report. Optional Dock icon so it shows in Force Quit (Settings → General → Dock).

@@ -320,6 +320,16 @@ struct CornersPage: View {
             SliderRow(title: "Radius", last: true, value: $settings.cornerRadius, range: 4...32,
                       format: { String(format: "%.0f pt", $0) })
         }
+        Card("Cursor") {
+            ToggleRow(title: "Hide the cursor under the corners",
+                      subtitle: "The cursor slips under the rounded corners like it does on a real rounded display",
+                      last: !settings.cursorUnderCorners, isOn: $settings.cursorUnderCorners)
+            if settings.cursorUnderCorners {
+                ToggleRow(title: "Keep it visible in the menu corner",
+                          subtitle: "The top-right corner opens the menu when the notch is off, so the cursor stays on top there",
+                          last: true, isOn: $settings.menuCornerShowsCursor)
+            }
+        }
         Card("Preview") {
             ZStack {
                 LinearGradient(colors: [.purple.opacity(0.6), .blue.opacity(0.6), .teal.opacity(0.5)],
@@ -352,6 +362,6 @@ struct AboutPage: View {
         ("File shelf", "Drop files on the notch to park them, drag them out anywhere"),
         ("AirDrop", "Drop files on the notch and send them to nearby devices"),
         ("Alerts & HUDs", "Battery, Bluetooth, volume and brightness shown in the notch"),
-        ("Screen corners", "Rounded display corners, with an animation when you use your macOS hot corners"),
+        ("Screen corners", "Rounded display corners that the cursor slips underneath"),
     ]
 }

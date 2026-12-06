@@ -14,42 +14,6 @@ enum Corner: String, CaseIterable, Identifiable {
     }
 }
 
-enum CornerAction: String, CaseIterable, Identifiable {
-    case none, missionControl, appExpose, showDesktop, apps, screenSaver, sleepDisplay, openNotch, runShortcut, openApp
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .none: return "Nothing"
-        case .missionControl: return "Mission Control"
-        case .appExpose: return "App Exposé"
-        case .showDesktop: return "Show Desktop"
-        case .apps: return "Apps / Launchpad"
-        case .screenSaver: return "Start Screen Saver"
-        case .sleepDisplay: return "Sleep Display"
-        case .openNotch: return "Open the Notch"
-        case .runShortcut: return "Run Shortcut…"
-        case .openApp: return "Open App…"
-        }
-    }
-    var needsArgument: Bool { self == .runShortcut || self == .openApp }
-}
-
-enum CornerAnimation: String, CaseIterable, Identifiable {
-    case byAction, none, ripple, glow, neonArc, sparks, squeeze
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .byAction: return "Match the action"
-        case .none: return "None"
-        case .ripple: return "Ripple"
-        case .glow: return "Glow burst"
-        case .neonArc: return "Neon arcs"
-        case .sparks: return "Sparks"
-        case .squeeze: return "Corner squeeze"
-        }
-    }
-}
-
 /// UserDefaults-backed property that also fires `objectWillChange` on the owning ObservableObject.
 @propertyWrapper
 struct Pref<Value> {
@@ -118,81 +82,12 @@ final class AppSettings: ObservableObject {
     // Corners
     @Pref("cornersEnabled", true) var cornersEnabled: Bool
     @Pref("cornerRadius", 12.0) var cornerRadius: Double
-    @Pref("hotCornersEnabled", true) var hotCornersEnabled: Bool
-    @Pref("hotCornerSize", 5.0) var hotCornerSize: Double
-    @Pref("hotCornerDwell", 0.05) var hotCornerDwell: Double
-    /// "system": macOS runs the corner actions from Desktop & Dock settings, we only animate. "custom": we run our own.
-    @Pref("hotCornerSource", "system") var hotCornerSource: String
+    /// The rounded corners cut off the cursor (it slips underneath them) instead of the cursor drawing on top.
+    @Pref("cursorUnderCorners", true) var cursorUnderCorners: Bool
+    /// ...except in the top-right corner when it is what opens the menu (notch switched off).
+    @Pref("menuCornerShowsCursor", true) var menuCornerShowsCursor: Bool
     @Pref("accentHex", "#0A84FF") var accentHex: String
 
-
-    private static let defaultActions: [Corner: (CornerAction, CornerAnimation)] = [
-        .topLeft: (.missionControl, .byAction),
-        .topRight: (.showDesktop, .byAction),
-        .bottomLeft: (.apps, .byAction),
-        .bottomRight: (.openNotch, .byAction),
-    ]
-
-    func action(for c: Corner) -> CornerAction {
-        let raw = UserDefaults.standard.string(forKey: "hc.\(c.rawValue).action")
-        return raw.flatMap(CornerAction.init(rawValue:)) ?? Self.defaultActions[c]!.0
-    }
-    func animation(for c: Corner) -> CornerAnimation {
-        let raw = UserDefaults.standard.string(forKey: "hc.\(c.rawValue).anim")
-        return raw.flatMap(CornerAnimation.init(rawValue:)) ?? Self.defaultActions[c]!.1
-    }
-    var usesSystemHotCorners: Bool { hotCornerSource != "custom" }
-
-    /// The action code macOS has stored for this corner (0 = nothing).
-    func systemActionCode(for c: Corner) -> Int {
-        let short: String
-        switch c { case .topLeft: short = "tl"; case .topRight: short = "tr"; case .bottomLeft: short = "bl"; case .bottomRight: short = "br" }
-        guard let v = UserDefaults(suiteName: "com.apple.dock")?.object(forKey: "wvous-\(short)-corner") as? Int else {
-            return c == .bottomRight ? 14 : 0   // macOS ships with Quick Note on the bottom-right corner
-        }
-        return v <= 1 ? 0 : v
-    }
-
-    /// What macOS itself will do for this corner (System Settings → Desktop & Dock → Hot Corners).
-    func systemActionName(for c: Corner) -> String {
-        switch systemActionCode(for: c) {
-        case 2: return "Mission Control"
-        case 3: return "Application Windows"
-        case 4: return "Desktop"
-        case 5: return "Start Screen Saver"
-        case 6: return "Disable Screen Saver"
-        case 7: return "Dashboard"
-        case 10: return "Put Display to Sleep"
-        case 11: return "Launchpad"
-        case 12: return "Notification Center"
-        case 13: return "Lock Screen"
-        case 14: return "Quick Note"
-        default: return "Nothing"
-        }
-    }
-
-    func argument(for c: Corner) -> String {
-        UserDefaults.standard.string(forKey: "hc.\(c.rawValue).arg") ?? ""
-    }
-
-    func binding(_ key: String, _ def: String) -> Binding<String> {
-        Binding(
-            get: { UserDefaults.standard.string(forKey: key) ?? def },
-            set: { [weak self] in
-                self?.objectWillChange.send()
-                UserDefaults.standard.set($0, forKey: key)
-            }
-        )
-    }
-    func actionBinding(_ c: Corner) -> Binding<CornerAction> {
-        let b = binding("hc.\(c.rawValue).action", action(for: c).rawValue)
-        return Binding(get: { self.action(for: c) }, set: { b.wrappedValue = $0.rawValue })
-    }
-    func animationBinding(_ c: Corner) -> Binding<CornerAnimation> {
-        let b = binding("hc.\(c.rawValue).anim", animation(for: c).rawValue)
-        return Binding(get: { self.animation(for: c) }, set: { b.wrappedValue = $0.rawValue })
-    }
-    func argumentBinding(_ c: Corner) -> Binding<String> { binding("hc.\(c.rawValue).arg", "") }
 
     var accentColor: NSColor { NSColor(hex: accentHex) ?? .systemBlue }
     var accentBinding: Binding<Color> {

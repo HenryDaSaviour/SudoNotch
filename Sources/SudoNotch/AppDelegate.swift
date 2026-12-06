@@ -58,7 +58,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LockScreenSupport.shared.start()
         corners = ScreenCornerController()
         notch = NotchWindowController(model: model)
-        corners.onOpenNotch = { [weak self] in self?.notch.setExpanded(true) }
         corners.start()
         notch.start()
 
@@ -164,21 +163,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let kind: HUDKind = parts[1] == "brightness" ? .brightness : (parts[1] == "muted" ? .muted : .volume)
                 model.showHUD(kind: kind, value: v)
             }
-        case "corner":
-            if parts.count > 1, let c = Corner(rawValue: parts[1]) { corners.fire(c, force: true) }
-        case "anim":
-            if parts.count > 2, let c = Corner(rawValue: parts[1]), let a = CornerAnimation(rawValue: parts[2]) {
-                corners.windowPlay(a, at: c)
-            }
-        case "theme":   // theme/<corner>/<theme>
-            if parts.count > 2, let c = Corner(rawValue: parts[1]), let th = CornerTheme(rawValue: parts[2]) {
-                corners.windowPlayTheme(th, at: c)
-            }
-        case "animsnap":   // animsnap/<corner>/<theme>/<ms>  -> animation-<theme>.png
-            if parts.count > 3, let c = Corner(rawValue: parts[1]), let th = CornerTheme(rawValue: parts[2]), let ms = Int(parts[3]) {
-                let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/SudoNotch")
-                corners.debugSnapTheme(c, th, afterMs: ms, to: dir.appendingPathComponent("animation-\(th.rawValue).png"))
-            }
         case "until": model.lid.minutes = -1; model.caffeine.minutes = -1   // show the "Until…" time rows
         case "keyboard": if parts.count > 1 { parts[1] == "lock" ? model.keyboard.lock() : model.keyboard.unlock() }
         case "locked": notch.setLocked(parts.count > 1 && parts[1] == "1")   // simulate the lock screen
@@ -241,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "baseSize": NSStringFromSize(model.baseSize),
             "panelFrame": NSStringFromRect(notch.panel.frame), "panelIgnoresMouse": notch.panel.ignoresMouseEvents,
             "panelAlpha": notch.panel.alphaValue, "cornerWindows": corners.windowFrames,
-            "lastCornerEvent": corners.lastEvent, "transient": String(describing: model.transient),
+            "transient": String(describing: model.transient),
             "musicSource": model.music.source?.rawValue ?? "none", "musicTitle": model.music.title,
             "loginItem": LoginItem.isEnabled, "locked": model.isLocked,
             "lockScreenAvailable": LockScreenSupport.shared.isAvailable, "panelSpaces": LockScreenSupport.shared.debugSpaces(for: notch.panel),
@@ -293,18 +277,5 @@ extension ScreenCornerController {
         }
         if let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
            let data = rep.representation(using: .png, properties: [:]) { try? data.write(to: url) }
-    }
-}
-
-extension ScreenCornerController {
-    func windowPlayTheme(_ t: CornerTheme, at c: Corner) {
-        guard let s = NSScreen.screens.first else { return }
-        windowView(for: s)?.playTheme(t, at: c, color: settings.accentColor)
-    }
-
-    func windowPlay(_ a: CornerAnimation, at c: Corner) {
-        guard let s = NSScreen.screens.first else { return }
-        let id = (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
-        playOn(display: id, a, c)
     }
 }

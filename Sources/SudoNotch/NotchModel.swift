@@ -2,14 +2,13 @@ import SwiftUI
 import Combine
 
 enum NotchTab: String, CaseIterable, Identifiable {
-    case music, clipboard, shelf, airdrop, tools
+    case music, clipboard, shelf, tools
     var id: String { rawValue }
     var symbol: String {
         switch self {
         case .music: return "music.note"
         case .clipboard: return "doc.on.clipboard"
         case .shelf: return "tray.and.arrow.down"
-        case .airdrop: return "antenna.radiowaves.left.and.right"
         case .tools: return "wrench.and.screwdriver"
         }
     }
@@ -18,7 +17,6 @@ enum NotchTab: String, CaseIterable, Identifiable {
         case .music: return 176
         case .clipboard: return 232
         case .shelf: return 190
-        case .airdrop: return 190
         case .tools: return 240
         }
     }
@@ -54,6 +52,7 @@ final class NotchModel: ObservableObject {
     let music = MusicService()
     let clipboard = ClipboardService()
     let shelf = ShelfService()
+    let updates = UpdateChecker.shared
     let keyboard = KeyboardLockService()
     let lid = LidService()
     let caffeine = CaffeinateService()
@@ -66,7 +65,8 @@ final class NotchModel: ObservableObject {
     init() {
         tab = NotchTab(rawValue: settings.lastTab) ?? .music
         [music.objectWillChange, shelf.objectWillChange, clipboard.objectWillChange,
-         keyboard.objectWillChange, lid.objectWillChange, caffeine.objectWillChange, settings.objectWillChange]
+         keyboard.objectWillChange, lid.objectWillChange, caffeine.objectWillChange, settings.objectWillChange,
+         updates.objectWillChange]
             .forEach { pub in
                 pub.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
             }

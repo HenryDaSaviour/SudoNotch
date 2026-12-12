@@ -245,6 +245,7 @@ struct GeneralPage: View {
                                     set: { v in if v || settings.notchEnabled { settings.cornersEnabled = v } }))
                 .opacity(cornersLocked ? 0.5 : 1).disabled(cornersLocked)
         }
+        UpdatesCard(settings: settings, updates: UpdateChecker.shared)
         Card("Startup") {
             ToggleRow(title: "Open at login", subtitle: status, last: true,
                       isOn: Binding(get: { launchAtLogin }, set: { v in
@@ -275,6 +276,35 @@ struct GeneralPage: View {
             ToggleRow(title: "Hide from screenshots & screen sharing",
                       subtitle: "Asks macOS to keep the notch and corners out of screenshots and recordings (some capture tools ignore this)", last: true,
                       isOn: $settings.hideFromSharing)
+        }
+    }
+}
+
+struct UpdatesCard: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var updates: UpdateChecker
+
+    private var status: String {
+        switch updates.state {
+        case .idle: return "You have version \(UpdateChecker.currentVersion)"
+        case .checking: return "Checking GitHub…"
+        case .upToDate: return "You have the latest version (\(UpdateChecker.currentVersion))"
+        case .available(let v): return "Version \(v) is out. You have \(UpdateChecker.currentVersion)"
+        case .failed(let why): return "Couldn't check: \(why)"
+        }
+    }
+
+    var body: some View {
+        Card("Updates") {
+            Row(title: "SudoNotch", subtitle: status) {
+                if updates.availableVersion != nil {
+                    Button("Download") { NSWorkspace.shared.open(UpdateChecker.downloadPage) }.buttonStyle(.borderedProminent)
+                } else {
+                    Button("Check now") { updates.check() }.buttonStyle(.bordered).disabled(updates.state == .checking)
+                }
+            }
+            ToggleRow(title: "Check automatically", subtitle: "Asks GitHub every few hours. Nothing is installed by itself", last: true,
+                      isOn: $settings.checkForUpdates)
         }
     }
 }
@@ -364,7 +394,6 @@ struct AboutPage: View {
         ("Music", "Controls for Apple Music and Spotify, with artwork and seeking"),
         ("Clipboard history", "The last 30 things you copied, click to copy again (passwords are skipped)"),
         ("File shelf", "Drop files on the notch to park them, drag them out anywhere"),
-        ("AirDrop", "Drop files on the notch and send them to nearby devices"),
         ("Alerts & HUDs", "Battery, Bluetooth, volume and brightness shown in the notch"),
         ("Screen corners", "Rounded display corners that the cursor slips underneath"),
     ]

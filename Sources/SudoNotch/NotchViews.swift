@@ -284,6 +284,15 @@ struct ExpandedView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer()
+                if let version = model.updates.availableVersion {
+                    Button { NSWorkspace.shared.open(UpdateChecker.downloadPage) } label: {
+                        Label("Update \(version)", systemImage: "arrow.down.circle.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .padding(.horizontal, 8).frame(height: 20)
+                            .background(Color.accentColor, in: Capsule()).foregroundStyle(.white)
+                    }
+                    .buttonStyle(.plain)
+                }
                 IconButton(symbol: model.isPinned ? "pin.fill" : "pin", active: model.isPinned) { model.isPinned.toggle() }
                 IconButton(symbol: "gearshape") { AppDelegate.shared.showSettings() }
             }
@@ -295,7 +304,6 @@ struct ExpandedView: View {
                 case .music: MusicView(music: model.music)
                 case .clipboard: ClipboardView(clipboard: model.clipboard)
                 case .shelf: ShelfView(shelf: model.shelf, model: model)
-                case .airdrop: AirDropView(shelf: model.shelf)
                 case .tools: ToolsView(keyboard: model.keyboard, lid: model.lid, caffeine: model.caffeine)
                 }
             }
@@ -303,7 +311,7 @@ struct ExpandedView: View {
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        // Letting go anywhere on the open notch parks the files; the AirDrop box still takes drops aimed at it.
+        // Letting go anywhere on the open notch parks the files, not only inside the dashed box.
         .contentShape(Rectangle())
         .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
             model.shelf.park(providers)
@@ -519,93 +527,6 @@ struct ShelfTile: View {
         }
         .onHover { hover = $0 }
         .onDrag { NSItemProvider(object: item.url as NSURL) }
-    }
-}
-
-// MARK: AirDrop
-
-struct AirDropView: View {
-    @ObservedObject var shelf: ShelfService
-    @State private var targeted = false
-
-    var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                    .foregroundStyle(targeted ? Color.accentColor : Color.white.opacity(0.25))
-                VStack(spacing: 8) {
-                    Image(systemName: "antenna.radiowaves.left.and.right").font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(targeted ? Color.accentColor : Color.white.opacity(0.75))
-                    Text(targeted ? "Release to AirDrop" : "Drop files to AirDrop")
-                        .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.7))
-                }
-            }
-            .onDrop(of: [UTType.fileURL], isTargeted: $targeted) { providers in
-                let group = DispatchGroup()
-                var urls: [URL] = []
-                for p in providers {
-                    group.enter()
-                    _ = p.loadObject(ofClass: URL.self) { url, _ in
-                        DispatchQueue.main.async { if let url { urls.append(url) }; group.leave() }
-                    }
-                }
-                group.notify(queue: .main) { Self.send(urls) }
-                return true
-            }
-
-            VStack(spacing: 8) {
-                AirDropButton(title: "Choose files…", symbol: "doc.badge.plus") { choose() }
-                AirDropButton(title: shelf.items.isEmpty ? "Send shelf" : "Send shelf (\(shelf.items.count))",
-                              symbol: "tray.full") { Self.send(shelf.items.map(\.url)) }
-                    .opacity(shelf.items.isEmpty ? 0.4 : 1).disabled(shelf.items.isEmpty)
-                AirDropButton(title: "Open AirDrop", symbol: "arrow.up.forward.app") { Self.openAirDrop() }
-            }
-            .frame(width: 160)
-        }
-    }
-
-    private func choose() {
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        panel.level = .modalPanel
-        NSApp.activate(ignoringOtherApps: true)
-        panel.begin { r in if r == .OK { Self.send(panel.urls) } }
-    }
-
-    static func send(_ urls: [URL]) {
-        guard !urls.isEmpty, let service = NSSharingService(named: .sendViaAirDrop) else { return }
-        NSApp.activate(ignoringOtherApps: true)
-        service.perform(withItems: urls)
-    }
-
-    static func openAirDrop() {
-        let path = "/System/Library/CoreServices/Finder.app/Contents/Applications/AirDrop.app"
-        if FileManager.default.fileExists(atPath: path) {
-            NSWorkspace.shared.open(URL(fileURLWithPath: path))
-        } else if let finder = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder") {
-            NSWorkspace.shared.openApplication(at: finder, configuration: NSWorkspace.OpenConfiguration())
-        }
-    }
-}
-
-struct AirDropButton: View {
-    let title: String
-    let symbol: String
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).frame(width: 18)
-                Text(title).font(.system(size: 12)).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10).frame(height: 30)
-            .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 

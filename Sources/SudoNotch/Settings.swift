@@ -78,6 +78,7 @@ final class AppSettings: ObservableObject {
     @Pref("bluetoothAlerts", true) var bluetoothAlerts: Bool
     @Pref("hudEnabled", true) var hudEnabled: Bool
     @Pref("lastTab", "music") var lastTab: String
+    @Pref("checkForUpdates", true) var checkForUpdates: Bool
 
     // Corners
     @Pref("cornersEnabled", true) var cornersEnabled: Bool

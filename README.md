@@ -5,7 +5,8 @@ Hover the top of the screen to open it.
 
 - **Music**: now playing and controls for Music and Spotify
 - **Clipboard**: the last 30 things you copied
-- **Shelf and AirDrop**: drop files on the notch, send them with AirDrop
+- **Shelf**: drop files on the notch to park them, drag them out later
+- **Update check**: tells you when a newer release is on GitHub
 - **Tools**:
   - Keyboard lock for cleaning your keyboard
   - Awake with the lid closed, with a timer (15 min to 12 hours, or until a clock time)
@@ -34,8 +35,9 @@ Without `SIGN_ID` the app is ad-hoc signed, and macOS will ask you to use "Open 
 
 ## Releases
 
-Version numbers are **1.U.F**: **U** is the update number (a batch of new features, so after 1.2.0 comes 1.3.0, and so on past 1.9.0 to 1.10.0), and **F** counts fixes and tweaks since that update. The major number stays 1.
+Version numbers are **1.U.F**: **U** is the update number (a batch of new features, so after 1.3.0 comes 1.4.0, and so on past 1.9.0 to 1.10.0), and **F** counts fixes and tweaks since that update. The major number stays 1.
 
+- **v1.3.0**: added an update check (Settings → General → Updates) that tells you when a newer release is out. Removed the AirDrop tab, because macOS only lets Apple's own apps list nearby devices.
 - **v1.2.0**: rounded corners now work on MacBooks with a real notch (the bottom two corners). Fixed drag and drop: files dropped on the notch fell through to whatever was behind it, and now park in the shelf. You can let go anywhere on the open notch.
 - **v1.1.5**: removed the hot-corner animations. The rounded screen corners now hide the cursor underneath them like a real rounded display (Settings → Screen Corners → Cursor), except the top-right menu corner when the notch is off.
 - **v1.1.4**: with the notch off, the corner menu warps out of the corner like the macOS minimise (genie) animation, or slides in from the side (Settings → General → Corner menu). The app restarts itself if it freezes and saves a hang report. Optional Dock icon so it shows in Force Quit (Settings → General → Dock; it was briefly v1.1.3, which was never published).

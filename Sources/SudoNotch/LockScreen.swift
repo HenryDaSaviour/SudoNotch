@@ -8,7 +8,7 @@ import AppKit
 /// functions the app still launches and the notch simply isn't shown on the lock screen.
 ///
 /// While the screen is locked the notch is read-only: it never expands and takes no clicks, so nothing from the
-/// clipboard, shelf or AirDrop tabs can be reached from the lock screen.
+/// clipboard or shelf tabs can be reached from the lock screen.
 final class LockScreenSupport {
     static let shared = LockScreenSupport()
 

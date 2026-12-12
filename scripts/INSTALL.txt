@@ -9,7 +9,7 @@ warning the first time, go to System Settings > Privacy & Security and click "Op
 
 WHAT IT DOES
   - Hover the notch at the top of your screen to open it: music controls, clipboard
-    history, a file shelf, AirDrop, and a Tools tab.
+    history, a file shelf, and a Tools tab.
   - Tools: lock your keyboard so you can clean it, a switch that keeps your Mac
     running with the lid closed for a set time, and Caffeinate. The keyboard lock needs Accessibility access
     (System Settings > Privacy & Security > Accessibility). The lid switch asks for

@@ -65,6 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.clipboard.start()
         system = SystemEventsMonitor(model: model)
         system.start()
+        model.updates.startAutomatic { [weak self] v in
+            self?.model.showToast(symbol: "arrow.down.circle.fill", text: "Update \(v)", duration: 4)
+        }
 
 
         // First launch: open at login by default (the app is meant to live in the notch).

@@ -7,7 +7,7 @@ import Combine
 final class CornerView: NSView {
     private var shapes: [Corner: CAShapeLayer] = [:]
     var radius: CGFloat = 12 { didSet { updatePaths() } }
-    var cornersVisible = true { didSet { shapes.values.forEach { $0.isHidden = !cornersVisible } } }
+    var visibleCorners = Set(Corner.allCases) { didSet { shapes.forEach { $0.value.isHidden = !visibleCorners.contains($0.key) } } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -121,19 +121,23 @@ final class ScreenCornerController {
         applySettings()
     }
 
-    /// Whether this display gets our rounded corners. Real displays round their own corners: skip external monitors
-    /// (no black wedges at seams) and notched MacBooks (ours would double up).
-    private func drawsCorners(_ s: NSScreen) -> Bool {
-        let id = displayID(s)
-        let eligible = CGDisplayIsBuiltin(id) != 0 || NSScreen.screens.count == 1
-        return settings.cornersEnabled && s.safeAreaInsets.top <= 0 && eligible
+    /// Which corners to round. External monitors are skipped (no black wedges at seams), and notched MacBooks only get
+    /// the bottom two, because the hardware already rounds their top ones.
+    static func corners(enabled: Bool, builtin: Bool, screenCount: Int, hasNotch: Bool) -> Set<Corner> {
+        guard enabled, builtin || screenCount == 1 else { return [] }
+        return hasNotch ? [.bottomLeft, .bottomRight] : Set(Corner.allCases)
+    }
+
+    private func corners(on s: NSScreen) -> Set<Corner> {
+        Self.corners(enabled: settings.cornersEnabled, builtin: CGDisplayIsBuiltin(displayID(s)) != 0,
+                     screenCount: NSScreen.screens.count, hasNotch: s.safeAreaInsets.top > 0)
     }
 
     func applySettings() {
         for (id, (w, v)) in windows {
             let screen = NSScreen.screens.first(where: { displayID($0) == id })
             v.radius = CGFloat(settings.cornerRadius)
-            v.cornersVisible = screen.map(drawsCorners) ?? false
+            v.visibleCorners = screen.map { corners(on: $0) } ?? []
             w.sharingType = settings.hideFromSharing ? .none : .readOnly
             if settings.cornersEnabled { w.orderFrontRegardless() } else { w.orderOut(nil) }
         }
@@ -143,8 +147,10 @@ final class ScreenCornerController {
     /// The screens whose corners the cursor should slip under, with the corners to skip on each.
     private func cursorZones() -> [CursorUnderCorners.Zone] {
         guard settings.cursorUnderCorners else { return [] }
-        return NSScreen.screens.filter(drawsCorners).map { s in
-            var skip: Set<Corner> = []
+        return NSScreen.screens.compactMap { s in
+            let drawn = corners(on: s)
+            guard !drawn.isEmpty else { return nil }
+            var skip = Set(Corner.allCases).subtracting(drawn)   // the cursor only hides under corners we actually draw
             // With the notch off, the top-right corner is what opens the menu: keep the real cursor visible there.
             if settings.menuCornerShowsCursor, !settings.notchEnabled, s.safeAreaInsets.top <= 0 { skip.insert(.topRight) }
             return CursorUnderCorners.Zone(frame: s.frame, radius: CGFloat(settings.cornerRadius), skip: skip)

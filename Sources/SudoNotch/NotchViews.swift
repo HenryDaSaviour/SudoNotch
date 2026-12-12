@@ -303,6 +303,13 @@ struct ExpandedView: View {
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        // Letting go anywhere on the open notch parks the files; the AirDrop box still takes drops aimed at it.
+        .contentShape(Rectangle())
+        .onDrop(of: [UTType.fileURL], isTargeted: nil) { providers in
+            model.shelf.park(providers)
+            model.tab = .shelf
+            return true
+        }
     }
 }
 
@@ -484,12 +491,7 @@ struct ShelfView: View {
             }
         }
         .onDrop(of: [UTType.fileURL], isTargeted: $targeted) { providers in
-            for p in providers {
-                _ = p.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url else { return }
-                    DispatchQueue.main.async { shelf.add([url]) }
-                }
-            }
+            shelf.park(providers)
             return true
         }
     }

@@ -224,9 +224,9 @@ struct GeneralPage: View {
     @ObservedObject var settings: AppSettings
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var status = LoginItem.statusText
-    /// The last thing left on can't be switched off, and on a real-notch Mac the corners don't apply at all.
+    /// The last thing left on can't be switched off. A real notch is always on, so there the corners are free to toggle.
     private var notchLocked: Bool { AppSettings.hasHardwareNotch || (settings.notchEnabled && !settings.cornersEnabled) }
-    private var cornersLocked: Bool { AppSettings.hasHardwareNotch || (settings.cornersEnabled && !settings.notchEnabled) }
+    private var cornersLocked: Bool { settings.cornersEnabled && !settings.notchEnabled }
 
     var body: some View {
         PageHeader(page: .general, subtitle: "How SudoNotch behaves on your Mac")
@@ -238,7 +238,7 @@ struct GeneralPage: View {
                                     set: { v in if v || settings.cornersEnabled { settings.notchEnabled = v } }))
                 .opacity(notchLocked ? 0.5 : 1).disabled(notchLocked)
             ToggleRow(title: "Round the screen corners",
-                      subtitle: AppSettings.hasHardwareNotch ? "Not available on Macs with a real notch"
+                      subtitle: AppSettings.hasHardwareNotch ? "Rounds the bottom two corners (the top ones are already round)"
                                 : (settings.cornersEnabled && !settings.notchEnabled ? "Turn on the notch to hide the corners" : "Rounds the corners of your display like a new MacBook"),
                       last: true,
                       isOn: Binding(get: { settings.cornersEnabled },
@@ -314,8 +314,10 @@ struct NotchPage: View {
 
 struct CornersPage: View {
     @ObservedObject var settings: AppSettings
+    private var previewRadius: CGFloat { settings.cornersEnabled ? CGFloat(settings.cornerRadius) * 1.4 : 0 }
     var body: some View {
-        PageHeader(page: .corners, subtitle: "Round the corners of your display like a new MacBook")
+        PageHeader(page: .corners, subtitle: AppSettings.hasHardwareNotch ? "Round the bottom corners of your display to match the top ones"
+                                                                          : "Round the corners of your display like a new MacBook")
         Card("Rounded corners") {
             SliderRow(title: "Radius", last: true, value: $settings.cornerRadius, range: 4...32,
                       format: { String(format: "%.0f pt", $0) })
@@ -337,7 +339,9 @@ struct CornersPage: View {
                 Text("Your display").font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.8))
             }
             .frame(height: 130)
-            .clipShape(RoundedRectangle(cornerRadius: settings.cornersEnabled ? CGFloat(settings.cornerRadius) * 1.4 : 0))
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: AppSettings.hasHardwareNotch ? 0 : previewRadius,
+                                              bottomLeadingRadius: previewRadius, bottomTrailingRadius: previewRadius,
+                                              topTrailingRadius: AppSettings.hasHardwareNotch ? 0 : previewRadius))
             .padding(14)
             .animation(.easeOut(duration: 0.15), value: settings.cornerRadius)
         }

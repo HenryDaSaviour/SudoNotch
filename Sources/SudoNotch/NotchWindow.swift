@@ -43,7 +43,9 @@ final class NotchWindowController {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
+        // Must stay BELOW the system's drag level (500): macOS won't drop files into a window above it, they fall through
+        // to whatever is behind. The lock screen doesn't need a higher level, it has its own space (LockScreenSupport).
+        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.draggingWindow)) - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.isMovable = false
         panel.becomesKeyOnlyIfNeeded = true

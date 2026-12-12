@@ -296,6 +296,15 @@ final class ShelfService: ObservableObject {
         }
         save()
     }
+    /// Adds the files from a drag-and-drop.
+    func park(_ providers: [NSItemProvider]) {
+        for p in providers {
+            _ = p.loadObject(ofClass: URL.self) { [weak self] url, _ in
+                guard let url else { return }
+                DispatchQueue.main.async { self?.add([url]) }
+            }
+        }
+    }
     func remove(_ item: ShelfItem) { items.removeAll { $0 == item }; save() }
     func clear() { items.removeAll(); save() }
     private func save() { UserDefaults.standard.set(items.map { $0.url.path }, forKey: key) }

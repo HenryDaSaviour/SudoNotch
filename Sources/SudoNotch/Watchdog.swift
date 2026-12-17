@@ -6,7 +6,7 @@ import Foundation
 /// so the cause of the freeze can be found afterwards.
 enum Watchdog {
     private static let lock = NSLock()
-    private static var lastPong = ProcessInfo.processInfo.systemUptime   // uptime doesn't count time asleep, so closing the lid can't look like a freeze
+    private static var pongs = 0
     private static let launched = ProcessInfo.processInfo.systemUptime
     /// How long the main thread may stay stuck before we give up on it.
     static var limit: TimeInterval = 20
@@ -14,10 +14,24 @@ enum Watchdog {
     static func start() {
         _ = launched   // static lets are lazy: read it now so it records the launch time, not the time of the freeze
         let t = Thread {
+            let ping = { DispatchQueue.main.async { lock.lock(); pongs += 1; lock.unlock() } }
+            var seen = 0
+            var stalled: TimeInterval = 0
+            var last = ProcessInfo.processInfo.systemUptime
+            ping()
             while true {
                 Thread.sleep(forTimeInterval: 2)
-                DispatchQueue.main.async { lock.lock(); lastPong = ProcessInfo.processInfo.systemUptime; lock.unlock() }
-                lock.lock(); let stalled = ProcessInfo.processInfo.systemUptime - lastPong; lock.unlock()
+                let now = ProcessInfo.processInfo.systemUptime
+                lock.lock(); let answered = pongs != seen; seen = pongs; lock.unlock()
+                if answered {
+                    stalled = 0
+                    ping()
+                } else {
+                    // Never count more than one round at a time. If the Mac slept, hibernated or paused the app, this thread
+                    // wasn't running either, and that gap says nothing about whether the main thread is stuck.
+                    stalled += min(now - last, 3)
+                }
+                last = now
                 if stalled > limit { recover(stalledFor: stalled) }
             }
         }

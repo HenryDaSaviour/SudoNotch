@@ -516,6 +516,7 @@ struct ShelfTile: View {
                 .resizable().frame(width: 44, height: 44)
             Text(item.name).font(.system(size: 10.5)).lineLimit(1).frame(width: 70)
         }
+        .overlay { ShelfDragHandle(url: item.url, onTaken: remove) }
         .overlay(alignment: .topTrailing) {
             if hover {
                 Button(action: remove) {
@@ -526,7 +527,6 @@ struct ShelfTile: View {
             }
         }
         .onHover { hover = $0 }
-        .onDrag { NSItemProvider(object: item.url as NSURL) }
     }
 }
 

@@ -50,12 +50,12 @@ struct Pref<Value> {
 final class AppSettings: ObservableObject {
     static let shared = AppSettings()
 
-    /// On Macs with a real notch the notch stays on, and only the bottom two corners are drawn.
+    /// On Macs with a real notch only the bottom two corners are drawn.
     static var hasHardwareNotch: Bool { NSScreen.screens.contains { $0.safeAreaInsets.top > 0 } }
 
     private init() {
         // The notch and the rounded corners can't both be off (an older saved setting could have been)
-        if (!notchEnabled && !cornersEnabled) || (Self.hasHardwareNotch && !notchEnabled) { notchEnabled = true }
+        if !notchEnabled && !cornersEnabled { notchEnabled = true }
     }
 
     // Notch

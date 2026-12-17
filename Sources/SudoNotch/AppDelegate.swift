@@ -65,6 +65,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.clipboard.start()
         system = SystemEventsMonitor(model: model)
         system.start()
+        model.updates.canRestart = { [weak self] in
+            guard let self else { return false }
+            let m = model
+            return !m.isExpanded && !m.isPinned && !m.isEditing && !m.isFileDragActive && !m.isLocked
+                && !m.keyboard.isLocked && !m.caffeine.isOn && !m.lid.isAwakeWhenClosed && !m.lid.isBusy
+                && ShelfDragSource.current == nil && NSEvent.pressedMouseButtons == 0
+                && settingsWindow?.isVisible != true && NSApp.modalWindow == nil
+        }
         model.updates.startAutomatic { [weak self] v in
             self?.model.showToast(symbol: "arrow.down.circle.fill", text: "Update \(v)", duration: 4)
         }

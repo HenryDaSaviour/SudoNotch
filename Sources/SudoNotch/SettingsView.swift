@@ -224,22 +224,28 @@ struct GeneralPage: View {
     @ObservedObject var settings: AppSettings
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var status = LoginItem.statusText
-    /// The last thing left on can't be switched off. A real notch is always on, so there the corners are free to toggle.
-    private var notchLocked: Bool { AppSettings.hasHardwareNotch || (settings.notchEnabled && !settings.cornersEnabled) }
+    /// The last thing left on can't be switched off.
+    private var notchLocked: Bool { settings.notchEnabled && !settings.cornersEnabled }
+    private var notchSubtitle: String {
+        let text = settings.notchEnabled && !settings.cornersEnabled ? "Turn on rounded corners to hide the notch"
+            : settings.notchEnabled ? "The black bar with music, clipboard, shelf and tools"
+            : "Off: hover the top-right screen corner to open the menu"
+        return AppSettings.hasHardwareNotch ? text + " (corner mode is not recommended on Macs with a real notch)" : text
+    }
     private var cornersLocked: Bool { settings.cornersEnabled && !settings.notchEnabled }
 
     var body: some View {
         PageHeader(page: .general, subtitle: "How SudoNotch behaves on your Mac")
         Card("What to show") {
             ToggleRow(title: "Show the notch",
-                      subtitle: AppSettings.hasHardwareNotch ? "Always on for Macs with a real notch"
-                                : (settings.notchEnabled && !settings.cornersEnabled ? "Turn on rounded corners to hide the notch" : settings.notchEnabled ? "The black bar with music, clipboard, shelf and tools" : "Off: hover the top-right screen corner to open the menu"),
+                      subtitle: notchSubtitle,
                       isOn: Binding(get: { settings.notchEnabled },
                                     set: { v in if v || settings.cornersEnabled { settings.notchEnabled = v } }))
                 .opacity(notchLocked ? 0.5 : 1).disabled(notchLocked)
             ToggleRow(title: "Round the screen corners",
-                      subtitle: AppSettings.hasHardwareNotch ? "Rounds the bottom two corners (the top ones are already round)"
-                                : (settings.cornersEnabled && !settings.notchEnabled ? "Turn on the notch to hide the corners" : "Rounds the corners of your display like a new MacBook"),
+                      subtitle: settings.cornersEnabled && !settings.notchEnabled ? "Turn on the notch to hide the corners"
+                                : AppSettings.hasHardwareNotch ? "Rounds the bottom two corners (the top ones are already round)"
+                                : "Rounds the corners of your display like a new MacBook",
                       last: true,
                       isOn: Binding(get: { settings.cornersEnabled },
                                     set: { v in if v || settings.notchEnabled { settings.cornersEnabled = v } }))
@@ -300,10 +306,10 @@ struct UpdatesCard: View {
                 if updates.availableVersion != nil {
                     Button("Download") { NSWorkspace.shared.open(UpdateChecker.downloadPage) }.buttonStyle(.borderedProminent)
                 } else {
-                    Button("Check now") { updates.check() }.buttonStyle(.bordered).disabled(updates.state == .checking)
+                    Button("Check now") { updates.checkNow() }.buttonStyle(.bordered).disabled(updates.state == .checking)
                 }
             }
-            ToggleRow(title: "Check automatically", subtitle: "Asks GitHub every few hours. Nothing is installed by itself", last: true,
+            ToggleRow(title: "Update automatically", subtitle: "Installs new versions in the background and restarts when you aren't using SudoNotch", last: true,
                       isOn: $settings.checkForUpdates)
         }
     }
@@ -393,7 +399,7 @@ struct AboutPage: View {
     let features: [(String, String)] = [
         ("Music", "Controls for Apple Music and Spotify, with artwork and seeking"),
         ("Clipboard history", "The last 30 things you copied, click to copy again (passwords are skipped)"),
-        ("File shelf", "Drop files on the notch to park them, drag them out anywhere"),
+        ("File shelf", "Drop files on the notch to park them. Once you drag one out to another window, it leaves the shelf"),
         ("Alerts & HUDs", "Battery, Bluetooth, volume and brightness shown in the notch"),
         ("Screen corners", "Rounded display corners that the cursor slips underneath"),
     ]

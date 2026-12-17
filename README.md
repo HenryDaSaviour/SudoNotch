@@ -5,8 +5,8 @@ Hover the top of the screen to open it.
 
 - **Music**: now playing and controls for Music and Spotify
 - **Clipboard**: the last 30 things you copied
-- **Shelf**: drop files on the notch to park them, drag them out later
-- **Update check**: tells you when a newer release is on GitHub
+- **Shelf**: drop files on the notch to park them; once you drag one out to another window, it leaves the shelf
+- **Automatic updates**: installs new releases from GitHub in the background, after checking they are signed and notarized (can be turned off)
 - **Tools**:
   - Keyboard lock for cleaning your keyboard
   - Awake with the lid closed, with a timer (15 min to 12 hours, or until a clock time)
@@ -37,6 +37,7 @@ Without `SIGN_ID` the app is ad-hoc signed, and macOS will ask you to use "Open 
 
 Version numbers are **1.U.F**: **U** is the update number (a batch of new features, so after 1.3.0 comes 1.4.0, and so on past 1.9.0 to 1.10.0), and **F** counts fixes and tweaks since that update. The major number stays 1.
 
+- **v1.4.1**: SudoNotch now updates itself in the background. Files leave the shelf once you drag them out to another window. Corner mode can be used on Macs with a real notch (not recommended). Fixed the menu closing while you pick from a drop-down list, and fixed the app restarting itself after the Mac woke from sleep because it wrongly thought it had frozen.
 - **v1.3.0**: added an update check (Settings → General → Updates) that tells you when a newer release is out. Removed the AirDrop tab, because macOS only lets Apple's own apps list nearby devices.
 - **v1.2.0**: rounded corners now work on MacBooks with a real notch (the bottom two corners). Fixed drag and drop: files dropped on the notch fell through to whatever was behind it, and now park in the shelf. You can let go anywhere on the open notch.
 - **v1.1.5**: removed the hot-corner animations. The rounded screen corners now hide the cursor underneath them like a real rounded display (Settings → Screen Corners → Cursor), except the top-right menu corner when the notch is off.

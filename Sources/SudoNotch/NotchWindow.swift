@@ -23,6 +23,8 @@ final class NotchWindowController {
     private var localMonitor: Any?
     private var expandWork: DispatchWorkItem?
     private var collapseWork: DispatchWorkItem?
+    private var menuOpen = false
+    private var menuGraceUntil = Date.distantPast
     private var tick: Timer?
     private var bag = Set<AnyCancellable>()
     private var dragPasteboardCount = 0
@@ -67,6 +69,10 @@ final class NotchWindowController {
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] e in self?.handle(e); return e }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.reposition() }
+        // The drop-down lists hang outside the notch, so using one must not count as leaving it.
+        for (name, open) in [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in self?.menuTracking(open) }
+        }
         settings.objectWillChange.sink { [weak self] _ in
             DispatchQueue.main.async { self?.reposition(); self?.refreshFullscreen(force: true); self?.applySettings() }
         }.store(in: &bag)
@@ -198,6 +204,17 @@ final class NotchWindowController {
 
     // MARK: Mouse
 
+    func menuTracking(_ open: Bool) {
+        menuOpen = open
+        guard model.isExpanded else { return }
+        cancelCollapse()
+        if !open {
+            // The cursor is usually still where the list was: leave a moment to move back before closing.
+            menuGraceUntil = Date().addingTimeInterval(0.6)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in self?.mouseChanged() }
+        }
+    }
+
     private func hit(_ r: CGRect, _ p: CGPoint, pad: CGFloat) -> Bool {
         p.x >= r.minX - pad && p.x <= r.maxX + pad && p.y >= r.minY - pad && p.y <= r.maxY + pad
     }
@@ -252,7 +269,9 @@ final class NotchWindowController {
             let rect = currentShapeRect
             let inside = hit(rect, p, pad: 0)
             panel.ignoresMouseEvents = !inside
-            if inside || hit(rect, p, pad: 8) || model.isPinned || model.isEditing || model.isFileDragActive {
+            if inside, !menuOpen { menuGraceUntil = .distantPast }   // back on the notch: from here it closes as quickly as usual
+            if inside || hit(rect, p, pad: 8) || model.isPinned || model.isEditing || model.isFileDragActive
+                || menuOpen || Date() < menuGraceUntil {
                 cancelCollapse()
             } else {
                 scheduleCollapse()
@@ -288,6 +307,7 @@ final class NotchWindowController {
         let w = DispatchWorkItem { [weak self] in
             self?.collapseWork = nil
             guard let self, model.isExpanded, !model.isPinned, !model.isEditing, !model.isFileDragActive,
+                  !menuOpen, Date() >= menuGraceUntil,
                   !hit(currentShapeRect, NSEvent.mouseLocation, pad: 8) else { return }
             setExpanded(false)
         }
